@@ -7,13 +7,13 @@
 calculate_SUCRA_MNBT(data = NULL, mcmc = NULL, level = 0.5, names = NULL)
 }
 \arguments{
-\item{data}{A NxJ matrix of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.}
+\item{data}{A NxJ matrix or data frame of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.}
 
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 
 \item{level}{The \code{level} level for the interval estimate of MNBT. Defaults to 0.50.}
 
-\item{names}{A vector of intervention names (optional)}
+\item{names}{A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.}
 }
 \value{
 A table containing SUCRA and MNBT values for each treatment, ordered by descending SUCRA values.
@@ -23,6 +23,6 @@ This function creates a results table of SUCRA and Median Number of Better Treat
 MCMC draws from a standard NMA model or a fitted RaCE-NMA model.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 calculate_SUCRA_MNBT(mcmc=mcmc)
 }

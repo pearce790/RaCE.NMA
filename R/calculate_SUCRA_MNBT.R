@@ -5,20 +5,21 @@
 #'
 #' @import dplyr
 #'
-#' @param data A NxJ matrix of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.
-#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.
+#' @param data A NxJ matrix or data frame of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.
+#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.
 #' @param level The \code{level} level for the interval estimate of MNBT. Defaults to 0.50.
-#' @param names A vector of intervention names (optional)
+#' @param names A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.
 #' @return A table containing SUCRA and MNBT values for each treatment, ordered by descending SUCRA values.
 #'
 #' @examples
-#' mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+#' mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 #' calculate_SUCRA_MNBT(mcmc=mcmc)
 #' @export
 calculate_SUCRA_MNBT <- function(data=NULL,mcmc=NULL,level=0.50,names=NULL){
+  .validate_data_or_mcmc(data, mcmc)
   if(!is.null(data)){
     if(is.matrix(data)){data <- as.data.frame(data)}
-    if(all(names(data)[1:3]==c("chain","iteration","K"))){stop("It seems that you have supplied mcmc_raceNMA output instead of data. Please update your input arguments.")}
+    if(all(names(data)[1:3]==c("chain","iteration","K"))){stop("It seems that you have supplied raceNMA output instead of data. Please update your input arguments.")}
     J <- ncol(data)
     if(is.null(names)){
       names <- paste(1:J)
@@ -35,11 +36,11 @@ calculate_SUCRA_MNBT <- function(data=NULL,mcmc=NULL,level=0.50,names=NULL){
     })
     result <- data.frame(Treatment=names,SUCRA=SUCRA,MNBT=MNBT) %>% arrange(desc(SUCRA),row.names=FALSE)
     rownames(result) <- NULL
-    names(result)[3] <- paste0("MNBT (",level*100,"% CI)")
+    names(result)[3] <- paste0("MNBT (",level*100,"% CrI)")
   }
   if(!is.null(mcmc)){
-    if(is.matrix(mcmc)){mcmc <- as.data.frame(mcmc)}
-    if(any(names(mcmc)[1:3]!=c("chain","iteration","K"))){stop("It seems that you have supplied data instead of mcmc_raceNMA output. Please update your input arguments.")}
+    if(is.null(names)){names <- .mcmc_names(mcmc)}
+    mcmc <- .check_mcmc(mcmc)
     mcmc_mu <- mcmc[,grep("mu",names(mcmc))]
     J <- ncol(mcmc_mu)
     if(is.null(names)){
@@ -57,7 +58,7 @@ calculate_SUCRA_MNBT <- function(data=NULL,mcmc=NULL,level=0.50,names=NULL){
     })
     result <- data.frame(Treatment=names,SUCRA=SUCRA,MNBT=MNBT) %>% arrange(desc(SUCRA),row.names=FALSE)
     rownames(result) <- NULL
-    names(result)[3] <- paste0("MNBT (",level*100,"% CI)")
+    names(result)[3] <- paste0("MNBT (",level*100,"% CrI)")
   }
   return(result)
 }

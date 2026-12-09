@@ -1,4 +1,4 @@
-#' Fit a Bayesian Rank-Clustered Estimation model for Network Meta-Analysis (RaCE-NMA). Recommended for internal use only; use mcmc_raceNMA instead.
+#' Fit a Bayesian Rank-Clustered Estimation model for Network Meta-Analysis (RaCE-NMA). Recommended for internal use only; use raceNMA instead.
 #'
 #' This function fits a Bayesian RaCE-NMA model to data from a previous network meta-analysis.
 #'
@@ -13,23 +13,23 @@
 #' @importFrom stats runif
 #' @importFrom stats var
 #'
-#' @param posterior A matrix of posterior draws of relative intervention effects based on a previous NMA. The (i,j) is the ith draw of the effect of intervention j.
+#' @param posterior A matrix or data frame of posterior draws of relative intervention effects based on a previous NMA. The (i,j) is the ith draw of the effect of intervention j.
 #' @param mu_hat A vector of estimated average relative intervention effects based on a previous NMA. The jth entry is the effect of intervention j. Ignored if \code{posterior} is supplied.
 #' @param cov A variance covariance matrix of relative intervention effects based on a previous NMA. The (i,j) entry is the covariane between intervention i and j's effects. Ignored if \code{posterior} is supplied.
 #' @param s A vector of the estimated standard deviations of each intervention. The jth entry is the standard deviation of intervention j. Ignored if \code{posterior} is supplied.
-#' @param mu0 The hyperparameter mu0. If \code{NULL}, set to mean(mu_hat).
+#' @param mu0 The hyperparameter mu0 (on the original scale of the inputted effects). If \code{NULL}, set to mean(mu_hat).
 #' @param sigma0 The hyperparameter sigma_0. If \code{NULL}, set to sqrt(10*var(mu_hat)) which aims to be minimally informative.
-#' @param tau The standard deviation of the Metropolis Hastings proposal distribution. If \code{NULL}, set to min(|mu_hat_i-mu_hat_j|).
+#' @param tau The standard deviation of the Metropolis Hastings proposal distribution. If \code{NULL}, set to \code{0.5*max(abs(diff(sort(mu_hat))))}.
 #' @param nu0 A numeric vector for the initialization of worth parameters, mu, in the MCMC algorithm. Default to \code{NULL}, indicating random initialization.
 #' @param iter A numeric indicating the total number of outer MCMC iterations (i.e., the number of times the partition is updated in the Gibbs sampler).
 #' @param nu_iter A numeric indicating the number of times each worth parameter is drawn per update of the parameter partition. There will be a total of \code{iter}x\code{nu_iter} samples from the posterior.
+#' @param direction Either \code{"decreasing"} (the default) or \code{"increasing"}, indicating whether smaller or larger relative treatment effects indicate a more effective treatment. Internally, the model always clusters on a "smaller is better" scale, negating the inputs when \code{direction = "increasing"} and negating the output back to the original scale before returning. This only changes which treatments are inferred to be "better" (i.e., clustered together in earlier ranks); it does not change the units of \code{mu_hat}, \code{nu0}, or the returned draws.
 #' @return A list of 4 elements: \code{mu}, a (\code{iter}x\code{nu_iter})x\code{J} matrix of approximate posterior draws of the intervention-specific worth parameters, mu; \code{nu} a (\code{iter}x\code{nu_iter})x\code{J} matrix of the unique parameter values corresponding to the jth partition cluster in posterior draw i, \code{g} a a (\code{iter}x\code{nu_iter})x\code{J} matrix indicating the cluster membership of object j in posterior draw i, and \code{K} a vector of the number of non-empty partition clusters in each posterior draw.
 #'
-#' @examples
-#' fit_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), mu0=0.5, sigma0=5, tau=0.5,
-#'           nu0 = NULL, iter = 5000, nu_iter = 2)
-#' @export
-fit_raceNMA <-  function(posterior=NULL, mu_hat=NULL, cov=NULL, s=NULL, mu0=NULL, sigma0=NULL, tau, nu0, iter, nu_iter){
+#' @keywords internal
+fit_raceNMA <-  function(posterior=NULL, mu_hat=NULL, cov=NULL, s=NULL, mu0=NULL, sigma0=NULL, tau, nu0, iter, nu_iter,
+                         direction = c("decreasing","increasing")){
+  direction <- match.arg(direction)
 
   ## Checks to ensure appropriate data provided
   if(!is.null(posterior)){
@@ -69,6 +69,17 @@ fit_raceNMA <-  function(posterior=NULL, mu_hat=NULL, cov=NULL, s=NULL, mu0=NULL
     if(nrow(cov)!=J){stop("length(mu_hat) must equal nrow(cov)")}
   }else{
     if(length(s)!=J){stop("mu_hat and s must be of the same length")}
+  }
+
+  ## The model always clusters on a "smaller is better" scale internally. When
+  ## larger values indicate a more effective treatment, negate mu_hat (and any
+  ## user-supplied starting partition nu0 and prior mean mu0) here, and negate mu/nu back to the
+  ## original scale just before returning. `cov` and `s` are unaffected, since
+  ## negating a random vector leaves its (co)variance unchanged.
+  if(direction=="increasing"){
+    mu_hat <- -mu_hat
+    if(!is.null(nu0)){nu0 <- -nu0}
+    if(!is.null(mu0)){mu0 <- -mu0}
   }
 
   if(is.null(mu0)){mu0 <- mean(mu_hat)}
@@ -158,6 +169,11 @@ fit_raceNMA <-  function(posterior=NULL, mu_hat=NULL, cov=NULL, s=NULL, mu0=NULL
   row_idx <- rep(seq_len(n_samples), times = J)
   mu_samples <- matrix(nu_samples[cbind(row_idx, as.vector(g_samples))],
                        nrow = n_samples, ncol = J)
+
+  if(direction=="increasing"){
+    mu_samples <- -mu_samples
+    nu_samples <- -nu_samples
+  }
 
   return(list(mu = mu_samples,
               nu = nu_samples,

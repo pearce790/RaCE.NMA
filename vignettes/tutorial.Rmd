@@ -48,10 +48,10 @@ head(toy_data)
 
 The data contains $10{,}000$ rows and 4 columns. Each column represented a treatment, and each row a posterior draw of relative treatment effects for those treatments. We assume these posterior draws are based on a standard NMA model (i.e., no rank-clustering). 
 
-To visualize these posterior draws, we create a forest plot (with 95\% CIs) via the aptly-named `create_forestplot` function:
+To visualize these posterior draws, we create a forest plot (with 95\% CrIs) via the `forestplot` function:
 
 ```{r fig.asp=0.45, fig.cap="Figure 1: Forest plot of estimated relative treatment effects in a toy example dataset, based on a standard NMA model."}
-forestplot_muhat(data = toy_data, level = 0.95, 
+forestplot(data = toy_data, level = 0.95, 
                   order_by_average = FALSE)
 ```
 
@@ -61,7 +61,7 @@ Now we are ready to start the analysis pipeline.
 
 ## 1. Model Estimation
 
-The `RaCE.NMA` packages contains a primary model-fitting function, `mcmc_RCMVN`. The function requires many inputs, which may be broken down into three categories:
+The `RaCE.NMA` packages contains a primary model-fitting function, `raceNMA`. The function requires many inputs, which may be broken down into three categories:
 
   + Previous results from an NMA analysis: The user must provide results on the relative treatment effects from a previous NMA study. Various formats are allowed; see below.
   + Model hyperparameters: Parameters which correspond to "priors" in the Bayesian model. Vague priors are available by default.
@@ -69,10 +69,10 @@ The `RaCE.NMA` packages contains a primary model-fitting function, `mcmc_RCMVN`.
   
 ### Results of a standard NMA model
 
-If available, we recommend inputting the full posterior of the relative treatment effect from a previous NMA analysis into the `mcmc_RCMVN` function. In this case, the `posterior` argument should be provided an $N\times J$ matrix, where the (i,j) entry indicates the relative treatment effect of treatment $j$ in MCMC draw $i$. An example of this functionality is provided below:
+If available, we recommend inputting the full posterior of the relative treatment effect from a previous NMA analysis into the `raceNMA` function. In this case, the `posterior` argument should be provided an $N\times J$ matrix, where the (i,j) entry indicates the relative treatment effect of treatment $j$ in MCMC draw $i$. An example of this functionality is provided below:
 
 ```{r eval=FALSE}
-mcmc_raceNMA(posterior = toy_data)
+raceNMA(posterior = toy_data)
 ```
 
 In the above code, default settings are used for all other inputs. (We recommend against this practice.)
@@ -89,8 +89,8 @@ cov_toy <- cov(toy_data)
 s_toy <- apply(toy_data, 2, sd)
 ```
 ```{r eval=FALSE}
-mcmc_raceNMA(mu_hat = mu_hat_toy, cov = cov_toy) # example with mu_hat and cov
-mcmc_raceNMA(mu_hat = mu_hat_toy, s   = s_toy  ) # example with mu_hat and s
+raceNMA(mu_hat = mu_hat_toy, cov = cov_toy) # example with mu_hat and cov
+raceNMA(mu_hat = mu_hat_toy, s   = s_toy  ) # example with mu_hat and s
 ```
   
 If duplicative inputs are provided, the function will always use those provided the "richest" information. Specifically,
@@ -109,7 +109,7 @@ Next, we may specify the following hyperparameters:
 The following code demonstrates how one could specify these hyperparameters directly in the estimation function:
 
 ```{r eval=FALSE}
-mcmc_raceNMA(
+raceNMA(
   posterior = toy_data, # results of a standard NMA model
   mu0 = mean(mu_hat_toy), sigma0 = sqrt(10*var(mu_hat_toy)), # model hyperparameters
 )
@@ -119,8 +119,9 @@ mcmc_raceNMA(
 
 Last, we may specify parameters that control how the MCMC chains are run:
 
-  + `tau`: The standard deviation of the Metropolis Hastings proposal distribution. Defaults to `min(|mu_hat_i-mu_hat_j|)`. 
+  + `tau`: The standard deviation of the Metropolis Hastings proposal distribution. Defaults to `0.5*max(abs(diff(sort(mu_hat))))`. 
   + `nu0`: How cluster-specific mean parameters are initialized. Defaults to `NULL`, which randomly samples from the prior distribution.
+  + `direction`: Either `"decreasing"` (the default), indicating that smaller relative treatment effects are more effective, or `"increasing"`, for the reverse. The returned draws remain on the original scale regardless of `direction`.
   + `iter`: The number of times the rank-clustering structure is sampled in each MCMC chain. Defaults to $4{,}000$.
   + `nu_iter`: The number of times each cluster-specific mean is sampled per sampling of the rank-clustering structure. Defaults to $5$. In total, there will be `iter`$\times$`nu_iter` samples from the posterior.
   + `chains`: The number of independent MCMC chains. Defaults to 2.
@@ -132,13 +133,30 @@ Last, we may specify parameters that control how the MCMC chains are run:
 The following code demonstrates how one could specify some of these settings directly in the estimation function:
 
 ```{r}
-mcmc_results_toy <- mcmc_raceNMA(
+mcmc_results_toy <- raceNMA(
   posterior = toy_data, # results of a standard NMA model
   mu0 = mean(mu_hat_toy), sigma0 = sqrt(10*var(mu_hat_toy)), # model hyperparameters
   iter = 20000, nu_iter = 3, # MCMC settings
-  chains = 2, burn_prop = 0.5, thin = 2, seed = 1, cores=2
+  chains = 2, burn_prop = 0.5, thin = 2, seed = 1, cores=2,
+  names = paste("Treatment", 1:4) # treatment names (optional)
 )
 ```
+
+### The output object
+
+The `raceNMA` function returns an object of class `raceNMA`. This is a data frame of posterior draws (one row per retained draw, with columns `chain`, `iteration`, `K`, and then `mu`, `nu` and `G` for each treatment) that additionally stores the treatment names, the hyperparameters, and the sampler settings. Treatment names are taken from the `names` argument if supplied, and otherwise from `colnames(posterior)` or `names(mu_hat)`; they are then used by default in all plotting and summary functions. Printing the object gives a compact overview, rather than the full set of draws (use `as.data.frame()` to see those):
+
+```{r}
+mcmc_results_toy
+```
+
+The `summary` method reports posterior summaries of the relative treatment effects, SUCRA and MNBT values, the posterior distribution of the number of clusters $K$, and $\hat{R}$ statistics:
+
+```{r}
+summary(mcmc_results_toy)
+```
+
+The `plot` method creates each of the graphics discussed below via its `type` argument: `"trace"` and `"K"` (see `traceplot_mu` and `traceplot_K`), `"cluster"` (`clusterplot_ranks`), `"cumulative"` (`cumulativeprobplot_ranks`), and `"forest"` (`forestplot`). For example, `plot(mcmc_results_toy, type = "forest")`. Finally, `coda::as.mcmc.list(mcmc_results_toy)` converts the draws of $\mu$ into a `coda` object for use with other MCMC diagnostics. The individual functions may also be called directly, as we do in the remainder of this tutorial.
 
 ## 2. Model Assessment
 
@@ -216,7 +234,7 @@ treatments <- c("R-CHOP", names(wang_posterior))
 The following forest plot displays the relative treatment effects of the 11 treatments in the study, as estimated by Wang et. al (2022).
 
 ```{r fig.asp=0.5, fig.cap="Figure 6: Forest plot of estimated relative treatment effects in a network meta-analysis by Wang et. al (2022), based on a standard NMA model."}
-forestplot_muhat(data = cbind(0,wang_posterior), 
+forestplot(data = cbind(0,wang_posterior), 
                  names = treatments)
 ```
 
@@ -227,9 +245,10 @@ Now, we proceed through the analysis pipeline.
 We fit the model below using 2 chains, each with $20{,}000\times 4$ MCMC iterations. We parallelize to use 2 CPU cores, one per chain.
 
 ```{r cache=TRUE}
-mcmc_results_casestudy <- mcmc_raceNMA(
+mcmc_results_casestudy <- raceNMA(
   mu_hat = mu_hat_wang, cov = cov_wang,
-  iter = 20000, nu_iter = 4, chains = 2, seed = 1, cores = 2
+  iter = 20000, nu_iter = 4, chains = 2, seed = 1, cores = 2,
+  names = treatments
 )
 ```
 

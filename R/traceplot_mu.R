@@ -6,16 +6,18 @@
 #' @importFrom dplyr select
 #' @import utils
 #'
-#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_RCMVN} function.
-#' @param names A vector of intervention names (optional)
+#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.
+#' @param names A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.
 #'
 #' @return A ggplot of trace plots for the mu parameter.
 #'
 #' @examples
-#' mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+#' mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 #' traceplot_mu(mcmc,names=paste0("Treatment ",1:4))
 #' @export
 traceplot_mu <- function(mcmc,names=NULL){
+  if(is.null(names)){names <- .mcmc_names(mcmc)}
+  mcmc <- .check_mcmc(mcmc)
   J <- (ncol(mcmc)-3)/3
   mu_posterior <- mcmc[,c("chain","iteration",paste0("mu",1:J))]
   if(is.null(names)){

@@ -74,7 +74,7 @@ for(iter in 1:20){
           while(length(unique(mu_hat))<K){mu_hat <- sample(1:K,J,replace=T)}
         }
         
-        mcmc <- mcmc_raceNMA(mu_hat = mu_hat,s=rep(s,J),mu=mean(mu_hat),
+        mcmc <- raceNMA(mu_hat = mu_hat,s=rep(s,J),mu=mean(mu_hat),
                              sigma0=max(1,4*sd(mu_hat)),nu0=mu_hat,
                              tau=1,iter=3000,nu_iter=2,chains=4,
                              burn_prop=0.5,thin=3,verbose = FALSE,cores=4)
@@ -137,13 +137,13 @@ s <- c(.1,.1,.1,1)
 set.seed(2)
 data <- matrix(data = rnorm(10000*4,mean=mu_hat,sd=s), ncol = 4, byrow = TRUE)
 
-forestplot_muhat(data = data, order_by_average = FALSE)
+forestplot(data = data, order_by_average = FALSE)
 ```
 
 The following code reproduces Table 1: First, we fit the RaCE model to the simulated data. Second, we calculate and display the values in Table 1.
 
 ```{r cache=TRUE}
-mcmc <- mcmc_raceNMA(mu_hat = mu_hat, s = s, 
+mcmc <- raceNMA(mu_hat = mu_hat, s = s, 
                    iter = 50000, nu_iter = 2, chains = 4, 
                    burn_prop = 0.5,thin = 1,cores = 4, verbose = FALSE)
 
@@ -221,13 +221,13 @@ treatments <- c("R-CHOP", names(wang_posterior))
 The following code chunk reproduces Figure 5.
 
 ```{r fig.asp = 0.4, warning=FALSE}
-forestplot_muhat(data=wang_posterior,names=treatments[-1])
+forestplot(data=wang_posterior,names=treatments[-1])
 ```
 
 Next, we fit the RaCE model to estimated relative treatment effects from Wang et al. (2022).
 
 ```{r}
-mcmc <- mcmc_raceNMA(mu_hat = mu_hat, cov = cov, 
+mcmc <- raceNMA(mu_hat = mu_hat, cov = cov, 
                    mu0 = mean(mu_hat), sigma0 = sqrt(10*var(mu_hat)),
                    iter = 50000, nu_iter = 5, chains = 4, cores = 4,
                    seed = 1, verbose = FALSE)
@@ -273,6 +273,6 @@ traceplot_K(mcmc)+
 traceplot_mu(mcmc,names=treatments)+
   scale_x_continuous(breaks=seq(125000,250000,by=25000),
                      labels=paste0(seq(125,250,by=25),"k"))
-forestplot_muhat(mcmc=mcmc,names=treatments)
+forestplot(mcmc=mcmc,names=treatments)
 ```
 

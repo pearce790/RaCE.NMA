@@ -7,9 +7,9 @@
 calculate_Rhat(mcmc, names = NULL, level = 0.95, multivariate = FALSE)
 }
 \arguments{
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 
-\item{names}{A vector of intervention names (optional)}
+\item{names}{A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.}
 
 \item{level}{The \code{level} parameter from the \code{gelman.diag} function in the \code{coda} package. Defaults to 0.95.}
 
@@ -19,9 +19,9 @@ calculate_Rhat(mcmc, names = NULL, level = 0.95, multivariate = FALSE)
 Gelman diagnostics for the inputted MCMC chains, in the format of the output of the \code{gelman.diag} function in the \code{coda} package.
 }
 \description{
-This function applies MCMC outputs from the mcmc_raceNMA function to the gelman.diag function in the coda package.
+This function applies MCMC outputs from the raceNMA function to the gelman.diag function in the coda package.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 calculate_Rhat(mcmc,names=paste0("Treatment ",1:4))
 }

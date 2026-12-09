@@ -26,18 +26,25 @@ navbar:
 reference:
 - title: Model Estimation Function
   desc: Primary function to estimate RaCE NMA models
-  contents: mcmc_raceNMA
+  contents:
+  - raceNMA
+  - raceNMA-methods
 - title: Model Plotting and Assessment Functions
   desc: Functions that allow for plotting results of RaCE NMA models or assessing
     MCMC chains.
   contents:
   - traceplot_mu
   - traceplot_K
-  - forestplot_muhat
+  - forestplot
   - clusterplot_ranks
   - cumulativeprobplot_ranks
   - calculate_Rhat
   - calculate_SUCRA_MNBT
+- title: Deprecated
+  desc: Deprecated aliases kept for backward compatibility.
+  contents:
+  - mcmc_raceNMA
+  - forestplot_muhat
 - title: Data
   desc: Datasets for package demonstration and reproducibility
   contents:

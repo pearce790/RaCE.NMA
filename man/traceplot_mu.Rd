@@ -7,9 +7,9 @@
 traceplot_mu(mcmc, names = NULL)
 }
 \arguments{
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_RCMVN} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 
-\item{names}{A vector of intervention names (optional)}
+\item{names}{A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.}
 }
 \value{
 A ggplot of trace plots for the mu parameter.
@@ -18,6 +18,6 @@ A ggplot of trace plots for the mu parameter.
 This function creates trace plots for the mu parameter in the form of a ggplot.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 traceplot_mu(mcmc,names=paste0("Treatment ",1:4))
 }

@@ -6,22 +6,23 @@
 #' @importFrom magrittr %>%
 #' @importFrom dplyr filter
 #'
-#' @param data A NxJ matrix of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.
-#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.
-#' @param names A vector of intervention names (optional)
+#' @param data A NxJ matrix or data frame of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.
+#' @param mcmc MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.
+#' @param names A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.
 #' @param label_ranks A vector containing rank levels for which posterior rank probabilities should be displayed within the clustering matrix. Only non-zero probabilities are displayed. Defaults to \code{NULL}, indicating no probabilities are displayed as text.
 #'
 #' @return A ggplot of a posterior clustering matrix for the interventions.
 #'
 #' @examples
 #' data("toy_data")
-#' mcmc <- mcmc_raceNMA(posterior=toy_data,iter=500,nu_iter=2,chains=1)
+#' mcmc <- raceNMA(posterior=toy_data,iter=500,nu_iter=2,chains=1)
 #' clusterplot_ranks(mcmc=mcmc,names=paste0("Treatment ",1:10),label_ranks=1:3)
 #' @export
 clusterplot_ranks <- function(data=NULL,mcmc=NULL,names=NULL,label_ranks=NULL){
+  .validate_data_or_mcmc(data, mcmc)
   if(!is.null(data)){
     if(is.matrix(data)){data <- as.data.frame(data)}
-    if(all(names(data)[1:3]==c("chain","iteration","K"))){stop("It seems that you have supplied mcmc_raceNMA output instead of data. Please update your input arguments.")}
+    if(all(names(data)[1:3]==c("chain","iteration","K"))){stop("It seems that you have supplied raceNMA output instead of data. Please update your input arguments.")}
     J <- ncol(data)
     if(is.null(names)){
       names <- paste(1:J)
@@ -47,8 +48,8 @@ clusterplot_ranks <- function(data=NULL,mcmc=NULL,names=NULL,label_ranks=NULL){
     }
   }
   if(!is.null(mcmc)){
-    if(is.matrix(mcmc)){mcmc <- as.data.frame(mcmc)}
-    if(any(names(mcmc)[1:3]!=c("chain","iteration","K"))){stop("It seems that you have supplied data instead of mcmc_raceNMA output. Please update your input arguments.")}
+    if(is.null(names)){names <- .mcmc_names(mcmc)}
+    mcmc <- .check_mcmc(mcmc)
     J <- (ncol(mcmc)-3)/3
     posterior_mu <- mcmc[,grep("mu",names(mcmc))]
     posterior_ranks <- t(apply(posterior_mu,1,function(mu){rank(mu,ties.method = "min")}))

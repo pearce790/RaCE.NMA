@@ -1,6 +1,6 @@
 library(ggplot2)
 test_that("ensure proper ggplot output", {
-  res <- mcmc_raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
+  res <- raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
   p <- clusterplot_ranks(mcmc=res)
   q <- clusterplot_ranks(data=toy_data)
 
@@ -10,12 +10,18 @@ test_that("ensure proper ggplot output", {
 
 test_that("error if mcmc supplied for data and vice versa",{
   expect_error(clusterplot_ranks(mcmc=toy_data))
-  res <- mcmc_raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
+  res <- raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
   expect_error(clusterplot_ranks(data=res))
 })
 
+test_that("clear error if neither or both of data/mcmc are supplied", {
+  expect_error(clusterplot_ranks(), "exactly one")
+  res <- raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
+  expect_error(clusterplot_ranks(data=toy_data,mcmc=res), "only one")
+})
+
 test_that("label_ranks argument adds a text layer without erroring", {
-  res <- mcmc_raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
+  res <- raceNMA(mu_hat=c(0,1),s=c(.1,.1),seed=1,chains=2,iter=50,verbose = F)
   p_no_labels <- clusterplot_ranks(mcmc=res)
   p_with_labels <- clusterplot_ranks(mcmc=res,label_ranks=1:2)
   q_with_labels <- clusterplot_ranks(data=toy_data,label_ranks=1:2)

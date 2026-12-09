@@ -66,6 +66,35 @@ test_that("errors on missing or incongruous inputs", {
   )
 })
 
+test_that("direction = 'increasing' mirrors direction = 'decreasing' on negated inputs", {
+  # mu0 = 0 is self-symmetric under negation, so the two calls below should be
+  # exact mirror images of one another: same partition/g/K, and nu/mu negated.
+  set.seed(1)
+  res_increasing <- fit_raceNMA(mu_hat = c(0, 0, 1, 1), s = c(.1, .1, .1, .1),
+                                 mu0 = 0, sigma0 = 5, tau = 0.5, nu0 = NULL,
+                                 iter = 15, nu_iter = 2, direction = "increasing")
+  set.seed(1)
+  res_decreasing <- fit_raceNMA(mu_hat = c(0, 0, -1, -1), s = c(.1, .1, .1, .1),
+                                 mu0 = 0, sigma0 = 5, tau = 0.5, nu0 = NULL,
+                                 iter = 15, nu_iter = 2, direction = "decreasing")
+
+  expect_equal(res_increasing$g, res_decreasing$g)
+  expect_equal(res_increasing$K, res_decreasing$K)
+  expect_equal(res_increasing$nu, -res_decreasing$nu)
+  expect_equal(res_increasing$mu, -res_decreasing$mu)
+})
+
+test_that("direction defaults to 'decreasing' and does not change existing behavior", {
+  set.seed(1)
+  res_default <- fit_raceNMA(mu_hat = c(0, 0, 1, 1), s = c(.1, .1, .1, .1),
+                              mu0 = 0, sigma0 = 5, tau = 0.5, nu0 = NULL, iter = 15, nu_iter = 2)
+  set.seed(1)
+  res_explicit <- fit_raceNMA(mu_hat = c(0, 0, 1, 1), s = c(.1, .1, .1, .1),
+                               mu0 = 0, sigma0 = 5, tau = 0.5, nu0 = NULL, iter = 15, nu_iter = 2,
+                               direction = "decreasing")
+  expect_identical(res_default, res_explicit)
+})
+
 test_that("results are reproducible given the same seed", {
   set.seed(42)
   res1 <- fit_raceNMA(mu_hat = c(0, 1), s = c(.1, .1),
@@ -74,4 +103,18 @@ test_that("results are reproducible given the same seed", {
   res2 <- fit_raceNMA(mu_hat = c(0, 1), s = c(.1, .1),
                        mu0 = 0.5, sigma0 = 1, tau = 0.5, nu0 = NULL, iter = 15, nu_iter = 1)
   expect_identical(res1, res2)
+})
+
+test_that("direction = 'increasing' interprets mu0 and nu0 on the original scale", {
+  set.seed(1)
+  res_increasing <- fit_raceNMA(mu_hat = c(0, 0, 1, 1), s = c(.1, .1, .1, .1),
+                                 mu0 = 0.5, sigma0 = 5, tau = 0.5, nu0 = c(0, 0, 1, 1),
+                                 iter = 15, nu_iter = 2, direction = "increasing")
+  set.seed(1)
+  res_decreasing <- fit_raceNMA(mu_hat = c(0, 0, -1, -1), s = c(.1, .1, .1, .1),
+                                 mu0 = -0.5, sigma0 = 5, tau = 0.5, nu0 = c(0, 0, -1, -1),
+                                 iter = 15, nu_iter = 2, direction = "decreasing")
+  expect_equal(res_increasing$g, res_decreasing$g)
+  expect_equal(res_increasing$nu, -res_decreasing$nu)
+  expect_equal(res_increasing$mu, -res_decreasing$mu)
 })

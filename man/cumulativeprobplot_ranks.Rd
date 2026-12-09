@@ -7,11 +7,11 @@
 cumulativeprobplot_ranks(data = NULL, mcmc = NULL, names = NULL)
 }
 \arguments{
-\item{data}{A NxJ matrix of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.}
+\item{data}{A NxJ matrix or data frame of data, where N is the number of observations and J the number of treatments. This feature is designed to display results from a standard NMA study.}
 
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 
-\item{names}{A vector of intervention names (optional)}
+\item{names}{A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.}
 }
 \value{
 A ggplot of a cumulative ranking plot.
@@ -20,6 +20,6 @@ A ggplot of a cumulative ranking plot.
 This function creates a cumulative ranking plot in the form of a ggplot.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 cumulativeprobplot_ranks(mcmc=mcmc,names=paste0("Treatment ",1:4))
 }

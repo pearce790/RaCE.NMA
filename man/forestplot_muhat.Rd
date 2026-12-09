@@ -2,7 +2,7 @@
 % Please edit documentation in R/forestplot_muhat.R
 \name{forestplot_muhat}
 \alias{forestplot_muhat}
-\title{Create posterior forest plots for relative treatment effect estimates from a standard or RaCE NMA study}
+\title{Deprecated: use \code{forestplot()} instead}
 \usage{
 forestplot_muhat(
   data = NULL,
@@ -13,21 +13,24 @@ forestplot_muhat(
 )
 }
 \arguments{
-\item{data}{A NxJ matrix of data to display as a forest plot, where N is the number of observations and J the number of treatments. This feature is designed for use to display a forest plot of results from a standard NMA study.}
+\item{data}{A NxJ matrix or data frame of data to display as a forest plot, where N is the number of observations and J the number of treatments. This feature is designed for use to display a forest plot of results from a standard NMA study.}
 
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 
-\item{names}{A vector of intervention names (optional)}
+\item{names}{A vector of intervention names (optional). If \code{mcmc} is a \code{raceNMA} object with stored treatment names, these are used by default.}
 
 \item{level}{A numeric indicating the desired credible level to be displayed, as a proportion. Defaults to 0.95.}
 
 \item{order_by_average}{A boolean indicating if plot should order treatments by their average treatment effect.}
 }
 \value{
-A ggplot of posterior forest plots for the mu parameter.
+See \code{\link{forestplot}}.
 }
 \description{
-This function creates posterior forest plots for relative treatment effect estimates from a standard or RaCE NMA study.
+\code{forestplot_muhat()} has been renamed to \code{\link{forestplot}}, which has the
+same arguments and behavior under a more concise name. \code{forestplot_muhat()} is
+kept as a deprecated alias for backward compatibility and will be removed in a future
+release; please update existing code to call \code{forestplot()} directly.
 }
 \examples{
 data("toy_data")

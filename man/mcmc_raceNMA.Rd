@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmc_raceNMA.R
 \name{mcmc_raceNMA}
 \alias{mcmc_raceNMA}
-\title{Fit a Bayesian Rank-Clustered Estimation model for Network Meta-Analysis (RaCE-NMA) using multiple MCMC chains}
+\title{Deprecated: use \code{raceNMA()} instead}
 \usage{
 mcmc_raceNMA(
   posterior = NULL,
@@ -20,11 +20,13 @@ mcmc_raceNMA(
   thin = 1,
   seed = NULL,
   cores = 1,
-  verbose = TRUE
+  verbose = TRUE,
+  direction = c("decreasing", "increasing"),
+  names = NULL
 )
 }
 \arguments{
-\item{posterior}{A matrix of posterior draws of relative intervention effects based on a previous NMA. The (i,j) is the ith draw of the effect of intervention j.}
+\item{posterior}{A matrix or data frame of posterior draws of relative intervention effects based on a previous NMA. The (i,j) is the ith draw of the effect of intervention j.}
 
 \item{mu_hat}{A vector of estimated average relative intervention effects based on a previous NMA. The jth entry is the effect of intervention j. Ignored if \code{posterior} is supplied.}
 
@@ -32,11 +34,11 @@ mcmc_raceNMA(
 
 \item{s}{A vector of the estimated standard deviations of each intervention. The jth entry is the standard deviation of intervention j. Ignored if \code{posterior} is supplied.}
 
-\item{mu0}{The hyperparameter mu0. If \code{NULL}, set to mean(mu_hat).}
+\item{mu0}{The hyperparameter mu0 (on the original scale of the inputted effects). If \code{NULL}, set to mean(mu_hat).}
 
 \item{sigma0}{The hyperparameter sigma_0. If \code{NULL}, set to sqrt(10*var(mu_hat)) which aims to be minimally informative.}
 
-\item{tau}{The standard deviation of the Metropolis Hastings proposal distribution. If \code{NULL}, set to min(|mu_hat_i-mu_hat_j|).}
+\item{tau}{The standard deviation of the Metropolis Hastings proposal distribution. If \code{NULL}, set to \code{0.5*max(abs(diff(sort(mu_hat))))}.}
 
 \item{nu0}{A numeric vector for the initialization of worth parameters, mu, in the MCMC algorithm. Default to \code{NULL}, indicating random initialization.}
 
@@ -55,20 +57,23 @@ mcmc_raceNMA(
 \item{cores}{A numeric indicating how many CPU cores to use when drawing chains. The default, \code{1}, draws chains sequentially. Values above 1 draw chains in parallel; \code{cores} is silently capped at \code{chains}. Results do not depend on \code{cores}.}
 
 \item{verbose}{A boolean indicating if the function should print progress updates as the MCMC chains run. Default to \code{TRUE}.}
+
+\item{direction}{Either \code{"decreasing"} (the default) or \code{"increasing"}, indicating whether smaller or larger relative treatment effects indicate a more effective treatment (compare to the \code{small.values} argument in \code{netmeta}). This only changes which treatments are inferred to be "better"; the returned draws of \code{mu} remain on the original scale of \code{posterior}/\code{mu_hat} regardless of \code{direction}.}
+
+\item{names}{An optional character vector of J treatment names. If \code{NULL} (the default), \code{colnames(posterior)} is used if \code{posterior} is supplied, and \code{names(mu_hat)} otherwise (if either is available). The names are stored in the returned object and used by default in its methods and in the package's plotting and summary functions.}
 }
 \value{
-A (\code{chains}x\code{iter}/\code{thin})x(3J+3) matrix of posterior draws, one row per posterior sample of mu, nu, and g, with additional columns indicating the MCMC chain index, iteration index, and number of non-empty partition clusters K of each posterior sample.
+See \code{\link{raceNMA}}.
 }
 \description{
-This function fits a Bayesian RaCE-NMA model to data from a previous network meta-analysis. The function has input parameters to permit drawing multiple MCMC chains, as well as chain thinning and burn-in. Chains are independent and may be drawn in parallel across multiple CPU cores via the \code{cores} argument.
-}
-\details{
-Each chain is assigned its own L'Ecuyer-CMRG random number stream, derived deterministically
-from \code{seed}. Chain \code{i} therefore produces the same draws whether it was run
-sequentially or on a parallel worker, so \code{cores} affects only run time.
+\code{mcmc_raceNMA()} has been renamed to \code{\link{raceNMA}}, which has the
+same arguments and behavior under a more concise name, and which returns an object
+of class \code{raceNMA} with dedicated \code{print}, \code{summary}, \code{plot} and
+\code{as.mcmc.list} methods. \code{mcmc_raceNMA()} is retained for backward compatibility,
+but is deprecated and will be removed in a future release.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
-head(mcmc)
-
+\donttest{
+fit <- suppressWarnings(mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1, verbose=FALSE))
+}
 }

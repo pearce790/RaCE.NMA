@@ -7,7 +7,7 @@
 traceplot_K(mcmc)
 }
 \arguments{
-\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{mcmc_raceNMA} function.}
+\item{mcmc}{MCMC draws from the RaCE NMA model, in the form of the model output of the \code{raceNMA} function.}
 }
 \value{
 A ggplot of trace plots for the K parameter.
@@ -16,6 +16,6 @@ A ggplot of trace plots for the K parameter.
 This function creates trace plots for the K parameter in the form of a ggplot.
 }
 \examples{
-mcmc <- mcmc_raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
+mcmc <- raceNMA(mu_hat=c(0,0,1,1), s=c(.1,.1,.1,.1), seed=1)
 traceplot_K(mcmc)
 }
